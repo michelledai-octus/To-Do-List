@@ -1,0 +1,13 @@
+{
+  "name": "todo-list",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "esbuild src/koi-background.ts --bundle --format=esm --minify --target=es2022 --outfile=koi-background.js",
+    "start": "node server.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  }
+}
