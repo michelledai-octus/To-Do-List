@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<title>Background</title>
+<style>html,body{margin:0;height:100%;background:transparent;overflow:hidden}#koi{position:fixed;inset:0}</style>
+</head>
+<body>
+<div id="koi"></div>
+<script type="module">
+// Runs the koi stream. It lives in its own page (a different origin from the to-do list) so the browser gives it its own process:
+// compiling its shaders can take a long time and must never freeze the list.
+const host = document.getElementById("koi");
+let handle = null, animated = new URLSearchParams(location.search).get("animated") !== "0";
+window.addEventListener("message", (e) => {
+  const d = e.data || {};
+  if (d.t === "animated") { animated = !!d.on; handle?.setAnimated(animated); }
+  else if (d.t === "ptr") {
+    try { host.dispatchEvent(new PointerEvent(d.type, { clientX: d.x, clientY: d.y, pointerId: d.id, button: d.button, pointerType: d.pointerType, bubbles: true })); } catch (_) {}
+  }
+});
+import("./koi-background.js")
+  .then((m) => m.startKoiBackground(host, { animated }))
+  .then((h) => { handle = h; if (h) h.setAnimated(animated); })
+  .catch((e) => console.warn("Background unavailable:", e));
+</script>
+</body>
+</html>

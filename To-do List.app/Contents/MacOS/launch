@@ -1,18 +1,14 @@
 #!/bin/bash
-# Starts the local to-do server (if needed), opens it in its own app window, and stops the server when the window closes.
+# Starts the local to-do server if it isn't running (it keeps running in the background), then opens the list in its own app window.
 export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:$PATH"
 PROJECT="/Users/michelle.dai/Claude Code/todo"
 PORT=4173
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-STARTED=""
-if ! curl -s -o /dev/null "http://127.0.0.1:$PORT/api/state"; then
-  cd "$PROJECT" && node server.js >/tmp/todo-list-server.log 2>&1 &
-  SERVER=$!; STARTED=1
-  for i in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$PORT/api/state" && break; sleep 0.2; done
+up() { curl -s -o /dev/null --max-time 1 "http://127.0.0.1:$PORT/api/state"; }
+if ! up; then
+  cd "$PROJECT" && nohup node server.js >/tmp/todo-list-server.log 2>&1 &
+  disown
+  for i in $(seq 1 40); do up && break; sleep 0.2; done
 fi
-"$CHROME" --user-data-dir="$HOME/Library/Application Support/TodoListApp" --app="http://localhost:$PORT" --no-first-run --window-size=1280,860
-# Chrome may hand the window to an already-running instance and return at once, so wait until that profile has no windows left
-sleep 2
-while pgrep -f "user-data-dir=.*TodoListApp" >/dev/null; do sleep 2; done
-[ -n "$STARTED" ] && kill "$SERVER" 2>/dev/null
-exit 0
+if ! up; then osascript -e 'display alert "To-do List" message "The local server did not start. See /tmp/todo-list-server.log"'; exit 1; fi
+exec "$CHROME" --user-data-dir="$HOME/Library/Application Support/TodoListApp" --app="http://localhost:$PORT" --no-first-run --window-size=1280,860

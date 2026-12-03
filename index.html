@@ -462,16 +462,34 @@ dialog.drawer::backdrop,dialog.modal::backdrop{background:var(--ds-blanket);-web
   </div>
 </dialog>
 
-<script type="module">
+<script>
+/* The koi background runs in a separate page (bg.html) on another origin (127.0.0.1 vs localhost), so the browser gives it its own process
+   and its slow start never freezes this page. It is skipped when the file is opened straight from disk. */
 (function(){
   var KEY="todo-bg-animated", chk=document.getElementById("animChk"), on=true;
   try{ on=localStorage.getItem(KEY)!=="off"; }catch(e){}
   chk.checked=on;
-  var handle=null;
-  chk.addEventListener("change",function(){ on=chk.checked; try{ localStorage.setItem(KEY,on?"on":"off"); }catch(e){} if(handle) handle.setAnimated(on); });
-  import("./koi-background.js").then(function(m){ return m.startKoiBackground(document.getElementById("koi"),{animated:on}); })
-    .then(function(h){ handle=h; if(h) h.setAnimated(on); })
-    .catch(function(e){ console.warn("Background unavailable:",e); chk.disabled=true; });
+  var box=document.getElementById("koi"), frame=null;
+  if(!/^https?:$/.test(location.protocol)){ chk.disabled=true; return; }
+  var other=location.hostname==="localhost"?"127.0.0.1":"localhost";
+  frame=document.createElement("iframe");
+  frame.title="Animated background"; frame.setAttribute("aria-hidden","true"); frame.tabIndex=-1;
+  frame.src=location.protocol+"//"+other+(location.port?":"+location.port:"")+"/bg.html?animated="+(on?"1":"0");
+  frame.style.cssText="position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;pointer-events:none";
+  box.appendChild(frame);
+  var post=function(m){ try{ frame.contentWindow.postMessage(m,"*"); }catch(e){} };
+  chk.addEventListener("change",function(){ on=chk.checked; try{ localStorage.setItem(KEY,on?"on":"off"); }catch(e){} post({t:"animated",on:on}); });
+  // taps and drags on the open water (outside the panels) go to the background
+  ["pointerdown","pointermove","pointerup","pointercancel"].forEach(function(type){
+    window.addEventListener(type,function(e){
+      if(!on) return;
+      var open=e.target===document.documentElement||e.target===document.body||e.target===box;
+      if(type==="pointerdown"){ frame.__drag=open; }
+      if(!open&&!frame.__drag) return;
+      post({t:"ptr",type:type,x:e.clientX,y:e.clientY,id:e.pointerId,button:e.button,pointerType:e.pointerType});
+      if(type==="pointerup"||type==="pointercancel") frame.__drag=false;
+    });
+  });
 })();
 </script>
 <script>

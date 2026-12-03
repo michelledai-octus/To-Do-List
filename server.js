@@ -30,6 +30,10 @@ http.createServer((req,res)=>{
     res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"});
     return res.end(fs.readFileSync(path.join(DIR,"index.html")));
   }
+  if(url==="/bg.html"){
+    res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-cache"});
+    return res.end(fs.readFileSync(path.join(DIR,"bg.html")));
+  }
   if(url==="/koi-background.js"){
     res.writeHead(200,{"Content-Type":"text/javascript; charset=utf-8","Cache-Control":"no-cache"});
     return res.end(fs.readFileSync(path.join(DIR,"koi-background.js")));
